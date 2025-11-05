@@ -1,0 +1,11 @@
+[package]
+name = "wk1-2"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+bevy = "0.16.1"
+bmp = { version="0.5.0", src="https://github.com/sondrele/rust-bmp/tree/feature/greyscale-images" }
+
+[features]
+
