@@ -1,6 +1,6 @@
-use std::thread;
-use std::sync::{Arc, Mutex};
 use std::sync::mpsc;
+use std::sync::{Arc, Mutex};
+use std::thread;
 use std::time::{Duration, Instant};
 
 const NUM_THREAD: usize = 4;
@@ -8,9 +8,14 @@ const COUNT_LIMIT: usize = 1000000;
 
 static mut G_COUNTER: usize = 0;
 
+struct Rc2 {
+    count: usize,
+    pointer: *mut usize,
+}
+
 fn main() {
-    count_test("single thread", count_single);
-    count_test("multiple threads unsafe", count_unsafe);
+    // count_test("single thread", count_single);
+    // count_test("multiple threads unsafe", count_unsafe);
     count_test("multiple threads safe", count);
 }
 
@@ -23,7 +28,7 @@ fn count_test(label: &str, f: impl FnOnce() -> usize) {
 
 fn count_single() -> usize {
     let mut counter = 0;
-    for t in 0..NUM_THREAD{
+    for t in 0..NUM_THREAD {
         for i in 0..COUNT_LIMIT {
             counter += 1;
         }
@@ -33,27 +38,51 @@ fn count_single() -> usize {
 
 fn count_unsafe() -> usize {
     let mut handles = vec![];
+    let mut couter = 0;
     for _ in 0..NUM_THREAD {
         let handle = thread::spawn(|| {
+            let mut i: usize = 0;
             for _ in 0..COUNT_LIMIT {
-                unsafe {
-                    G_COUNTER += 1;
-                }
+                i += 1;
             }
+            return i;
         });
         handles.push(handle);
     }
     for handle in handles {
-        handle.join().unwrap();
+        couter += handle.join().unwrap();
     }
-    unsafe { G_COUNTER }
+    unsafe { couter }
 }
 
 fn count() -> usize {
-    let counter = Arc::new(Mutex::new(0usize));
+    let (sender, receiver) = mpsc::channel();
+    let mut count = 0;
+
+    // Spawn off an expensive computation
+    for _ in 0..NUM_THREAD {
+        let sender = sender.clone();
+        thread::spawn(move || {
+            let mut local_count = 0;
+            for _ in 0..COUNT_LIMIT {
+                local_count += 1;
+            }
+
+            sender.send(local_count).unwrap();
+        });
+    }
+    // drop(sender);
+    while let Ok(i) = receiver.recv() {
+        count += i;
+    }
+    count
+}
+
+fn count_scope() -> usize {
+    let counter = Rc::new(Mutex::new(0usize));
     let mut handles = vec![];
     for _ in 0..NUM_THREAD {
-        let counter = Arc::clone(&counter);
+        let counter = Rc::clone(&counter);
         let handle = thread::spawn(move || {
             for _ in 0..COUNT_LIMIT {
                 let mut num = counter.lock().unwrap();
@@ -68,4 +97,3 @@ fn count() -> usize {
     let result = *counter.lock().unwrap();
     result
 }
-

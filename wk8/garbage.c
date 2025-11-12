@@ -14,7 +14,10 @@ void *increment_counter(void *arg) {
   if (use_mutex) {
     for (int i = 0; i < COUNT_LIMIT; i++) {
       pthread_mutex_lock(&counter_mutex1);
-      counter++;
+      ++counter;
+      ++counter;
+      ++counter;
+      ++counter;
       pthread_mutex_unlock(&counter_mutex1);
     }
   } else {
@@ -22,6 +25,7 @@ void *increment_counter(void *arg) {
       counter++;
     }
   }
+  printf("Thread done. Current counter value: %d\n", counter);
   return NULL;
 }
 
@@ -40,12 +44,12 @@ int main(int argc, char *argv[]) {
 
   // Join threads
   for (int i = 0; i < NUM_THREADS; i++) {
-    if (pthread_join(threads[i], NULL) != 0) {
-      exit(EXIT_FAILURE);
-    }
+    // if (pthread_join(threads[i], NULL) != 0) {
+    //   exit(EXIT_FAILURE);
+    // }
   }
 
-  pthread_mutex_destroy(&counter_mutex1);
+  // pthread_mutex_destroy(&counter_mutex1);
 
   printf("Final counter value: %d\n", counter);
   printf("use_mutex: %d\n", use_mutex);
