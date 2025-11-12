@@ -1,0 +1,8 @@
+gcc -c c_to_r.c -o clib.o
+ar rcs libclib.a clib.o
+
+
+cargo build --release
+gcc main.c -L./target/release -lr_to_c -o main
+gcc -shared -o rlib.so rlib.c -L./target/release -lr_to_c
+python program.py
