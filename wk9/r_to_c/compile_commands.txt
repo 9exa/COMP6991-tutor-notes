@@ -1,0 +1,1 @@
+cl /LD /DCDC_WRAPPER_EXPORTS rlib.c target/debug/r_to_c.lib /Fe:rlib.dll
